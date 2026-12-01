@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Slurm logs and bulky raw profiling output (per-request JSONL, server logs)
+logs/
+results/*_raw/
+
+# Keep empty dirs
+!results/.gitkeep
+!data/.gitkeep
