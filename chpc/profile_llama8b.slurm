@@ -8,13 +8,13 @@
 #
 # Override defaults at submit time, e.g.
 #   sbatch --export=ALL,RATES=0.5,1,2,3 chpc/profile_llama8b.slurm
-#   sbatch --export=ALL,TIER=cpu,OUT=results/profile_llama8b_dram.csv chpc/profile_llama8b.slurm
+#   sbatch --mem=200G --export=ALL,TIER=cpu,OUT=results/profile_llama8b_dram.csv chpc/profile_llama8b.slurm   # DRAM tier needs the RAM
 #SBATCH --job-name=gc-llama8b
 #SBATCH --account=notchpeak-gpu
 #SBATCH --partition=notchpeak-gpu
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=200G
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
 #SBATCH --time=08:00:00
 #SBATCH --output=logs/%x-%j.out
 
