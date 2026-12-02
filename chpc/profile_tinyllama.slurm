@@ -14,8 +14,8 @@
 #SBATCH --output=logs/%x-%j.out
 
 set -euo pipefail
-source ~/.greencache_env
 cd "$SLURM_SUBMIT_DIR"
+source chpc/common.sh      # sets PY (conda env, or CONTAINER=... image)
 
 CACHE_SIZES=${CACHE_SIZES:-0,1,2,4,6,10}   # GB; working set ~8.4 GB
 RATES=${RATES:-2,4,8,16,24}                # req/s; TinyLlama prefill is fast
@@ -34,7 +34,7 @@ df -h "$LOCAL"
 echo "CPU: $(lscpu | grep 'Model name' | sed 's/.*: *//')"
 
 # 300 docs x ~1250 tokens x 22 KiB/token ~= 8.4 GB working set (2k context).
-python -u profiling/profile_sweep.py \
+"${PY[@]}" -u profiling/profile_sweep.py \
     --backend vllm-lmcache \
     --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
     --lmcache-tier "$TIER" \

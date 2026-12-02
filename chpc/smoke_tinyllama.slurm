@@ -14,8 +14,8 @@
 #SBATCH --output=logs/%x-%j.out
 
 set -euo pipefail
-source ~/.greencache_env
 cd "$SLURM_SUBMIT_DIR"
+source chpc/common.sh      # sets PY (conda env, or CONTAINER=... image)
 
 # Node-local SSD if the node has one (the paper's cache lives on SSD)
 LOCAL=/scratch/local/$USER/$SLURM_JOB_ID
@@ -26,7 +26,7 @@ trap 'rm -rf "$LOCAL" 2>/dev/null || true' EXIT
 nvidia-smi
 df -h "$LOCAL"
 
-python -u profiling/profile_sweep.py \
+"${PY[@]}" -u profiling/profile_sweep.py \
     --backend vllm-lmcache \
     --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
     --max-model-len 2048 \

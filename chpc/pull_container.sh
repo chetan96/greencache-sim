@@ -1,0 +1,26 @@
+#!/bin/bash
+# Pull the official vLLM + LMCache image as an Apptainer .sif (no GPU needed;
+# ~15-20 min, ~10-15 GB). Run inside a CPU job, not on the login node:
+#     bash chpc/pull_container.sh
+# Then add CONTAINER=... to any Slurm script, e.g.
+#     sbatch --export=ALL,CONTAINER=/scratch/general/vast/$USER/containers/vllm-lmcache.sif chpc/smoke_tinyllama.slurm
+set -euo pipefail
+module load apptainer
+SB=/scratch/general/vast/$USER
+IMAGE=${IMAGE:-docker://lmcache/vllm-openai:latest}
+export APPTAINER_CACHEDIR=$SB/apptainer_cache
+export APPTAINER_TMPDIR=${APPTAINER_TMPDIR:-$SB/apptainer_tmp}
+mkdir -p "$SB/containers" "$APPTAINER_CACHEDIR" "$APPTAINER_TMPDIR"
+SIF=$SB/containers/vllm-lmcache.sif
+
+[ -f "$SIF" ] || apptainer pull "$SIF" "$IMAGE"
+apptainer exec --cleanenv "$SIF" python3 - <<'EOF'
+import vllm, torch
+print("vllm", vllm.__version__, "| torch", torch.__version__, "| CUDA", torch.version.cuda)
+import lmcache, lmcache.c_ops
+from lmcache.integration.vllm import vllm_v1_adapter  # noqa: F401
+print("lmcache OK")
+import aiohttp, transformers  # noqa: F401  (load generator deps)
+print("harness deps OK")
+EOF
+echo "CONTAINER=$SIF"

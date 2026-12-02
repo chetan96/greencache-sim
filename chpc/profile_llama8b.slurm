@@ -19,8 +19,8 @@
 #SBATCH --output=logs/%x-%j.out
 
 set -euo pipefail
-source ~/.greencache_env
 cd "$SLURM_SUBMIT_DIR"
+source chpc/common.sh      # sets PY (conda env, or CONTAINER=... image)
 
 MODEL=${MODEL:-meta-llama/Llama-3.1-8B-Instruct}
 CACHE_SIZES=${CACHE_SIZES:-0,10,25,50,100,200}   # GB of KV cache
@@ -41,7 +41,7 @@ echo "CPU: $(lscpu | grep 'Model name' | sed 's/.*: *//')"
 
 # Workload: 400 docs x ~4k tokens x 128 KiB/token ~= 210 GB working set, so
 # cache sizes 0..200 GB span "no hits" to "almost everything fits".
-python -u profiling/profile_sweep.py \
+"${PY[@]}" -u profiling/profile_sweep.py \
     --backend vllm-lmcache \
     --model "$MODEL" \
     --lmcache-tier "$TIER" \
