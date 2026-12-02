@@ -17,9 +17,12 @@ SIF=$SB/containers/vllm-lmcache.sif
 apptainer exec --cleanenv "$SIF" python3 - <<'EOF'
 import vllm, torch
 print("vllm", vllm.__version__, "| torch", torch.__version__, "| CUDA", torch.version.cuda)
-import lmcache, lmcache.c_ops
+import importlib.metadata as md, glob, os, lmcache
+print("lmcache", md.version("lmcache"))
+d = os.path.dirname(lmcache.__file__)
+print("compiled ops:", [os.path.relpath(f, d) for f in glob.glob(d + "/**/*.so", recursive=True)])
 from lmcache.integration.vllm import vllm_v1_adapter  # noqa: F401
-print("lmcache OK")
+print("lmcache OK (CUDA kernels load only on a GPU node; the smoke test checks them)")
 import aiohttp, transformers  # noqa: F401  (load generator deps)
 print("harness deps OK")
 EOF

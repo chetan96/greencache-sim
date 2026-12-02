@@ -49,7 +49,6 @@ print("vllm", vllm.__version__, "| torch", torch.__version__, "| CUDA", torch.ve
 try:
     import lmcache
     from lmcache.integration.vllm import vllm_v1_adapter  # noqa: F401
-    import lmcache.c_ops  # noqa: F401  (compiled CUDA kernels; loaded lazily by vLLM)
     print("lmcache OK", getattr(lmcache, "__version__", ""))
 except Exception as e:
     print("!! LMCache import failed:", e)
