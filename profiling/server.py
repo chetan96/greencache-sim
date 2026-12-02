@@ -50,36 +50,29 @@ class ServerConfig:
     extra_args: list[str] = field(default_factory=list)
 
 
-# Which vLLM KV connector loads LMCache. vLLM's built-in LMCacheConnectorV1
-# imports lmcache.integration.vllm.vllm_v1_adapter, which newer LMCache (0.5+)
-# renamed; in that case point vLLM at the connector class LMCache ships itself
-# (via kv_connector_module_path). Probed in a subprocess so the harness process
+# How vLLM should load LMCache in-process. vLLM's LMCacheConnectorV1 imports
+# lmcache.integration.vllm.vllm_v1_adapter, which LMCache 0.5+ no longer ships
+# (it moved to a separate-server "MP" connector); vLLM then needs a flag to use
+# its own bundled copy of the adapter. Probed in a subprocess so the harness
 # never imports torch/vLLM. Override with GREENCACHE_KV_CONNECTOR='<json>'.
 _CONNECTOR_PROBE = r"""
-import importlib, importlib.util, inspect, json, pkgutil
+import importlib, importlib.util, inspect, json, re
 base = {"kv_connector": "LMCacheConnectorV1", "kv_role": "kv_both"}
-try:
-    if importlib.util.find_spec("lmcache.integration.vllm.vllm_v1_adapter"):
-        print(json.dumps(base)); raise SystemExit
-except ModuleNotFoundError:
-    pass
-from vllm.distributed.kv_transfer.kv_connector.v1.base import KVConnectorBase_V1
-import lmcache.integration.vllm as pkg
-found = []
-for m in pkgutil.walk_packages(pkg.__path__, pkg.__name__ + "."):
+def has(mod):
     try:
-        mod = importlib.import_module(m.name)
-    except Exception:
-        continue
-    for name, cls in inspect.getmembers(mod, inspect.isclass):
-        if (cls.__module__ == mod.__name__ and issubclass(cls, KVConnectorBase_V1)
-                and cls is not KVConnectorBase_V1):
-            found.append((name, mod.__name__))
-# prefer the in-process LMCache connector over multi-process / server variants
-found.sort(key=lambda t: ("MP" in t[0] or "Multi" in t[0], "V1" not in t[0], len(t[0])))
-if found:
-    name, mod = found[0]
-    base = {"kv_connector": name, "kv_connector_module_path": mod, "kv_role": "kv_both"}
+        return importlib.util.find_spec(mod) is not None
+    except ModuleNotFoundError:
+        return False
+if not has("lmcache.integration.vllm.vllm_v1_adapter"):
+    # LMCache 0.5+ dropped the in-process adapter; vLLM ships its own copy
+    # (kv_connector/v1/lmcache_integration), switched on by an extra-config flag.
+    if has("vllm.distributed.kv_transfer.kv_connector.v1.lmcache_integration"):
+        from vllm.distributed.kv_transfer.kv_connector.v1 import lmcache_connector
+        src = inspect.getsource(lmcache_connector)
+        keys = re.findall(r"extra_config\(\s*[\"'](\w+)[\"']", src)
+        native = [k for k in keys if "native" in k] or keys
+        if native:
+            base["kv_connector_extra_config"] = {native[0]: True}
 print(json.dumps(base))
 """
 
