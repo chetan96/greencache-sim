@@ -19,6 +19,7 @@ source chpc/common.sh      # sets PY (conda env, or CONTAINER=... image)
 
 CACHE_SIZES=${CACHE_SIZES:-0,1,2,4,6,10}   # GB; working set ~8.4 GB
 RATES=${RATES:-2,4,8,16,24}                # req/s; TinyLlama prefill is fast
+BACKEND=${BACKEND:-vllm-lmcache}                # or vllm-prefix (GPU-only prefix cache)
 TIER=${TIER:-disk}
 OUT=${OUT:-results/profile_tinyllama_${TIER}.csv}
 DURATION=${DURATION:-180}
@@ -35,7 +36,7 @@ echo "CPU: $(lscpu | grep 'Model name' | sed 's/.*: *//')"
 
 # 300 docs x ~1250 tokens x 22 KiB/token ~= 8.4 GB working set (2k context).
 "${PY[@]}" -u profiling/profile_sweep.py \
-    --backend vllm-lmcache \
+    --backend "$BACKEND" \
     --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
     --lmcache-tier "$TIER" \
     --max-model-len 2048 \

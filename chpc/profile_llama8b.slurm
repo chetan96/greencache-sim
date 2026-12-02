@@ -25,6 +25,7 @@ source chpc/common.sh      # sets PY (conda env, or CONTAINER=... image)
 MODEL=${MODEL:-meta-llama/Llama-3.1-8B-Instruct}
 CACHE_SIZES=${CACHE_SIZES:-0,10,25,50,100,200}   # GB of KV cache
 RATES=${RATES:-0.25,0.5,1,1.5,2}                # req/s; calibrate with the smoke run
+BACKEND=${BACKEND:-vllm-lmcache}                # or vllm-prefix (GPU-only prefix cache)
 TIER=${TIER:-disk}                              # disk (SSD, paper) | cpu (DRAM, Part 4)
 OUT=${OUT:-results/profile_llama8b_${TIER}.csv}
 DURATION=${DURATION:-300}
@@ -42,7 +43,7 @@ echo "CPU: $(lscpu | grep 'Model name' | sed 's/.*: *//')"
 # Workload: 400 docs x ~4k tokens x 128 KiB/token ~= 210 GB working set, so
 # cache sizes 0..200 GB span "no hits" to "almost everything fits".
 "${PY[@]}" -u profiling/profile_sweep.py \
-    --backend vllm-lmcache \
+    --backend "$BACKEND" \
     --model "$MODEL" \
     --lmcache-tier "$TIER" \
     --max-model-len 8192 \
