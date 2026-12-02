@@ -21,7 +21,12 @@ import importlib.metadata as md, glob, os, lmcache
 print("lmcache", md.version("lmcache"))
 d = os.path.dirname(lmcache.__file__)
 print("compiled ops:", [os.path.relpath(f, d) for f in glob.glob(d + "/**/*.so", recursive=True)])
-from lmcache.integration.vllm import vllm_v1_adapter  # noqa: F401
+print("lmcache vllm integration:", sorted(os.listdir(d + "/integration/vllm")))
+try:   # which LMCache connector names does this vLLM know?
+    from vllm.distributed.kv_transfer.kv_connector.factory import KVConnectorFactory
+    print("vllm connectors:", [k for k in KVConnectorFactory._registry if "LMCache" in k])
+except Exception as e:
+    print("could not list vllm connectors:", e)
 print("lmcache OK (CUDA kernels load only on a GPU node; the smoke test checks them)")
 import aiohttp, transformers  # noqa: F401  (load generator deps)
 print("harness deps OK")
