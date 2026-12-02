@@ -33,7 +33,7 @@ WARMUP=${WARMUP:-180}
 LOCAL=/scratch/local/$USER/$SLURM_JOB_ID
 mkdir -p "$LOCAL" 2>/dev/null || LOCAL=/scratch/general/vast/$USER/lmcache_$SLURM_JOB_ID
 mkdir -p "$LOCAL"
-trap 'rm -rf "$LOCAL"' EXIT
+trap 'rm -rf "$LOCAL" 2>/dev/null || true' EXIT
 
 nvidia-smi --query-gpu=name,memory.total,power.limit,driver_version --format=csv
 df -h "$LOCAL"

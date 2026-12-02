@@ -21,7 +21,7 @@ cd "$SLURM_SUBMIT_DIR"
 LOCAL=/scratch/local/$USER/$SLURM_JOB_ID
 mkdir -p "$LOCAL" 2>/dev/null || LOCAL=/scratch/general/vast/$USER/lmcache_$SLURM_JOB_ID
 mkdir -p "$LOCAL"
-trap 'rm -rf "$LOCAL"' EXIT
+trap 'rm -rf "$LOCAL" 2>/dev/null || true' EXIT
 
 nvidia-smi
 df -h "$LOCAL"
@@ -35,7 +35,7 @@ python -u profiling/profile_sweep.py \
     --rates 2,8 \
     --duration 90 --warmup 60 \
     --cache-dir "$LOCAL/lmcache" \
-    --out results/smoke_tinyllama.csv
+    --out results/smoke_tinyllama.csv --resume
 
 echo "--- result ---"
 column -s, -t < results/smoke_tinyllama.csv | cut -c1-200
