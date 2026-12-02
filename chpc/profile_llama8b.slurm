@@ -28,6 +28,7 @@ RATES=${RATES:-0.25,0.5,1,1.5,2}                # req/s; calibrate with the smok
 BACKEND=${BACKEND:-vllm-lmcache}                # or vllm-prefix (GPU-only prefix cache)
 TIER=${TIER:-disk}                              # disk (SSD, paper) | cpu (DRAM, Part 4)
 OUT=${OUT:-results/profile_llama8b_${TIER}.csv}
+NUM_DOCS=${NUM_DOCS:-400}                       # 400 docs ~= 210 GB working set
 DURATION=${DURATION:-300}
 WARMUP=${WARMUP:-180}
 
@@ -47,7 +48,7 @@ echo "CPU: $(lscpu | grep 'Model name' | sed 's/.*: *//')"
     --model "$MODEL" \
     --lmcache-tier "$TIER" \
     --max-model-len 8192 \
-    --num-docs 400 --doc-tokens-min 2000 --doc-tokens-max 6000 \
+    --num-docs "$NUM_DOCS" --doc-tokens-min 2000 --doc-tokens-max 6000 \
     --cache-sizes-gb "$CACHE_SIZES" \
     --rates "$RATES" \
     --duration "$DURATION" --warmup "$WARMUP" \
