@@ -7,7 +7,7 @@
 # sbatch it again and it picks up at the first missing (cache, rate) point.
 #
 # Override defaults at submit time, e.g.
-#   sbatch --export=ALL,RATES=0.5,1,2,3 chpc/profile_llama8b.slurm
+#   RATES=0.5,1,2,3 sbatch --export=ALL chpc/profile_llama8b.slurm   # lists with commas: set before sbatch (--export splits on commas)
 #   sbatch --mem=200G --export=ALL,TIER=cpu,OUT=results/profile_llama8b_dram.csv chpc/profile_llama8b.slurm   # DRAM tier needs the RAM
 #SBATCH --job-name=gc-llama8b
 #SBATCH --account=notchpeak-gpu
